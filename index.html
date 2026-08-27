@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vocabulary Assessment</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+      padding: 24px;
+      transition: background-color 0.3s ease;
+    }
+
+    .header { margin-bottom: 20px; }
+
+    .progress-bar-bg {
+      background: var(--border);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar-fill {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .warning-banner {
+      background-color: #fef2f2;
+      color: var(--danger);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      border: 1px solid #fecaca;
+      display: none;
+    }
+
+    .direction-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .word-prompt {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 20px;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .input-field {
+      width: 100%;
+      height: 52px;
+      padding: 0 16px;
+      font-size: 18px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    .input-field:focus { border-color: var(--primary); }
+
+    .btn {
+      width: 100%;
+      height: 52px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+      background: var(--primary-hover);
+    }
+
+    .flash-correct { animation: flashGreen 0.5s ease; }
+    .flash-incorrect { animation: flashRed 0.5s ease; }
+
+    @keyframes flashGreen {
+      0% { background-color: var(--card-bg); }
+      50% { background-color: #dcfce7; }
+      100% { background-color: var(--card-bg); }
+    }
+
+    @keyframes flashRed {
+      0% { background-color: var(--card-bg); }
+      50% { background-color: #fee2e2; }
+      100% { background-color: var(--card-bg); }
+    }
+
+    .hidden { display: none !important; }
+
+    .summary-card { text-align: center; }
+
+    .summary-score {
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--primary);
+      margin: 12px 0;
+    }
+
+    .summary-details {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="appContainer">
+  <!-- Active Quiz View -->
+  <div id="quizView">
+    <div class="header">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div class="stats-row">
+        <span id="questionCounter">Loading quiz...</span>
+        <span id="timerDisplay">Time: 00:00</span>
+      </div>
+    </div>
+
+    <div class="warning-banner" id="warningBanner">
+      ⚠️ Switching apps/tabs is recorded! Warnings: <span id="warningCount">0</span>
+    </div>
+
+    <div class="direction-badge" id="directionBadge">PLEASE WAIT</div>
+    <div class="word-prompt" id="wordPrompt">Fetching words...</div>
+
+    <input 
+      type="text" 
+      class="input-field" 
+      id="answerInput" 
+      placeholder="Type translation..." 
+      autocomplete="off" 
+      autocorrect="off" 
+      autocapitalize="off" 
+      spellcheck="false"
+    >
+
+    <button class="btn" id="submitBtn">Submit Answer</button>
+  </div>
+
+  <!-- Summary View -->
+  <div id="summaryView" class="summary-card hidden">
+    <h2>Test Completed</h2>
+    <div class="summary-score" id="scorePercent">0%</div>
+    <div class="summary-details" id="scoreRaw">0 out of 0 correct</div>
+    <div class="summary-details" id="timeTaken">Total Time: 0s</div>
+    <div class="summary-details" id="securityReport" style="color: var(--danger); font-weight: 600;"></div>
+    <button class="btn" id="restartBtn">Retake Test</button>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK HERE
+  // =========================================================================
+  const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1XBkoq-djfKIIg1m4iwTzy4r1DooGXro2igl-pTXwO60/edit?usp=sharing";
+
+  let vocabularyList = [];
+  let currentIndex = 0;
+  let score = 0;
+  let warnings = 0;
+  let isLocked = false;
+  let timerInterval = null;
+  let secondsElapsed = 0;
+
+  const appContainer = document.getElementById('appContainer');
+  const quizView = document.getElementById('quizView');
+  const summaryView = document.getElementById('summaryView');
+  const progressBar = document.getElementById('progressBar');
+  const questionCounter = document.getElementById('questionCounter');
+  const timerDisplay = document.getElementById('timerDisplay');
+  const warningBanner = document.getElementById('warningBanner');
+  const warningCount = document.getElementById('warningCount');
+  const directionBadge = document.getElementById('directionBadge');
+  const wordPrompt = document.getElementById('wordPrompt');
+  const answerInput = document.getElementById('answerInput');
+  const submitBtn = document.getElementById('submitBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  function normalizeString(str) {
+    return str
+      .trim()
+      .toLowerCase()
+      .replace(/[\u2018\u2019']/g, "'")
+      .replace(/\s+/g, ' ');
+  }
+
+  // Parse CSV format into quiz structure
+  function parseCSV(csvText) {
+    const lines = csvText.trim().split('\n');
+    const list = [];
+    
+    // Skip row 1 (headers)
+    for (let i = 1; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      
+      // Basic CSV splitter handling comma quotes
+      const parts = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+      if (parts.length >= 2) {
+        const prompt = parts[0].replace(/^"|"$/g, '').trim();
+        const rawAnswers = parts[1].replace(/^"|"$/g, '').trim();
+        const direction = parts[2] ? parts[2].replace(/^"|"$/g, '').trim() : "TRANSLATE";
+        
+        const answers = rawAnswers.split(',').map(a => a.trim());
+        list.push({ prompt, answers, direction });
+      }
+    }
+    return list;
+  }
+
+  async function fetchVocabulary() {
+    try {
+      const response = await fetch(GOOGLE_SHEET_CSV_URL);
+      const csvText = await response.text();
+      vocabularyList = parseCSV(csvText);
+      
+      if (vocabularyList.length === 0) {
+        wordPrompt.innerText = "No words found in Sheet!";
+        return;
+      }
+      
+      startTimer();
+      loadQuestion();
+    } catch (error) {
+      wordPrompt.innerText = "Error loading vocabulary.";
+      directionBadge.innerText = "CHECK SHEET LINK";
+    }
+  }
+
+  function startTimer() {
+    secondsElapsed = 0;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+      const secs = String(secondsElapsed % 60).padStart(2, '0');
+      timerDisplay.innerText = `Time: ${mins}:${secs}`;
+    }, 1000);
+  }
+
+  function loadQuestion() {
+    if (currentIndex >= vocabularyList.length) {
+      finishTest();
+      return;
+    }
+
+    const currentQ = vocabularyList[currentIndex];
+    wordPrompt.innerText = currentQ.prompt;
+    directionBadge.innerText = currentQ.direction;
+    answerInput.value = '';
+    
+    const progress = (currentIndex / vocabularyList.length) * 100;
+    progressBar.style.width = `${progress}%`;
+    questionCounter.innerText = `Question ${currentIndex + 1}/${vocabularyList.length}`;
+    
+    isLocked = false;
+    answerInput.focus();
+  }
+
+  function handleSubmission() {
+    if (isLocked || vocabularyList.length === 0) return;
+    isLocked = true;
+
+    const rawInput = answerInput.value;
+    const cleanInput = normalizeString(rawInput);
+    const currentQ = vocabularyList[currentIndex];
+
+    const isCorrect = currentQ.answers.some(ans => normalizeString(ans) === cleanInput);
+
+    if (isCorrect) score++;
+
+    const animClass = isCorrect ? 'flash-correct' : 'flash-incorrect';
+    appContainer.classList.add(animClass);
+
+    setTimeout(() => {
+      appContainer.classList.remove(animClass);
+      currentIndex++;
+      loadQuestion();
+    }, 400);
+  }
+
+  function finishTest() {
+    clearInterval(timerInterval);
+    quizView.classList.add('hidden');
+    summaryView.classList.remove('hidden');
+
+    const total = vocabularyList.length;
+    const percentage = Math.round((score / total) * 100);
+
+    document.getElementById('scorePercent').innerText = `${percentage}%`;
+    document.getElementById('scoreRaw').innerText = `${score} out of ${total} correct`;
+    document.getElementById('timeTaken').innerText = `Total Time: ${secondsElapsed} seconds`;
+    document.getElementById('securityReport').innerText = `App Switch Warnings: ${warnings}`;
+  }
+
+  function resetQuiz() {
+    currentIndex = 0;
+    score = 0;
+    warnings = 0;
+    warningBanner.style.display = 'none';
+    warningCount.innerText = '0';
+    summaryView.classList.add('hidden');
+    quizView.classList.remove('hidden');
+    fetchVocabulary();
+  }
+
+  submitBtn.addEventListener('click', handleSubmission);
+
+  answerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSubmission();
+  });
+
+  restartBtn.addEventListener('click', resetQuiz);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && currentIndex < vocabularyList.length) {
+      warnings++;
+      warningCount.innerText = warnings;
+      warningBanner.style.display = 'block';
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (currentIndex < vocabularyList.length && !document.hidden) {
+      warnings++;
+      warningCount.innerText = warnings;
+      warningBanner.style.display = 'block';
+    }
+  });
+
+  answerInput.addEventListener('paste', (e) => e.preventDefault());
+  answerInput.addEventListener('copy', (e) => e.preventDefault());
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Start initialization
+  fetchVocabulary();
+</script>
+</body>
+</html>
